@@ -1505,7 +1505,8 @@ const layer = Layer.effect(
         // now read config providers - includes any modifications from plugin config() hook
         const configProviders = Object.entries(cfg.provider ?? {})
         const disabled = new Set(cfg.disabled_providers ?? [])
-        if (member.status === "unavailable") disabled.add("kilo") // kilocode_change
+        if (member.status === "unavailable" && !Object.keys(cfg.provider?.kilo?.models ?? {}).length)
+          disabled.add("kilo") // kilocode_change
         const enabled = cfg.enabled_providers ? new Set(cfg.enabled_providers) : null
 
         function isProviderAllowed(providerID: ProviderV2.ID): boolean {
@@ -1544,7 +1545,6 @@ const layer = Layer.effect(
 
         // extend database from config
         for (const [providerID, provider] of configProviders) {
-          if (providerID === "kilo") continue // kilocode_change
           if (!provider) continue // kilocode_change - null entries are transient delete sentinels
           const existing = database[providerID]
           const parsed: Info = {
@@ -1719,7 +1719,6 @@ const layer = Layer.effect(
         for (const [id, fn] of Object.entries({ ...custom(dep), ...kiloCustomLoaders(dep) })) {
           // kilocode_change
           const providerID = ProviderV2.ID.make(id)
-          if (providerID === "kilo") continue // kilocode_change
           if (disabled.has(providerID)) continue
           const data = database[providerID]
           if (!data) {
@@ -1741,7 +1740,6 @@ const layer = Layer.effect(
         for (const [id, provider] of configProviders) {
           if (!provider) continue // kilocode_change - null entries are transient delete sentinels
           const providerID = ProviderV2.ID.make(id)
-          if (providerID === "kilo") continue // kilocode_change
           // kilocode_change start - keep OAuth plugin source when config and Codex auth coexist
           const oauth =
             auths[providerID]?.type === "oauth" && plugins.some((x) => x.auth?.provider === providerID && x.auth.loader)
@@ -1788,8 +1786,8 @@ const layer = Layer.effect(
               continue
             }
             if (providerID === "kilo" && member.status === "managed") UtsGateway.recordModel(model, member.stamp)
-            if (providerID === "kilo" && member.status !== "personal" && member.status !== "managed") {
-              if (member.status !== "member" || !Object.hasOwn(member.models, model.api.id)) {
+            if (providerID === "kilo" && member.status === "member") {
+              if (!Object.hasOwn(member.models, model.api.id)) {
                 delete provider.models[modelID]
                 continue
               }
