@@ -12,6 +12,7 @@ import { serviceUse } from "@opencode-ai/core/effect/service-use"
 import { type LanguageModelV3 } from "@ai-sdk/provider"
 import * as ModelsDev from "./models" // kilocode_change - assemble dynamic Kilo models around upstream core catalog
 import { failure } from "@/kilocode/provider/catalog-recovery" // kilocode_change
+import { qualifyKiloSuggestion } from "@/kilocode/provider/model-suggestion" // kilocode_change
 import { Auth } from "../auth"
 import { Env } from "../env"
 import { InstallationVersion } from "@opencode-ai/core/installation/version"
@@ -2071,7 +2072,19 @@ const layer = Layer.effect(
                 ? "The organization model catalog is unavailable."
                 : failure(yield* modelsDevSvc.getFailure(providerID))
               : undefined
-        return yield* new ModelNotFoundError({ providerID, modelID, suggestions, modelsEmpty: empty, catalogError })
+        return yield* new ModelNotFoundError({
+          providerID,
+          modelID,
+          suggestions: qualifyKiloSuggestion(
+            providerID,
+            modelID,
+            s.providers["kilo"],
+            suggestions,
+            runtimeFlags.enableExperimentalModels,
+          ),
+          modelsEmpty: empty,
+          catalogError,
+        })
         // kilocode_change end
       }
 
@@ -2082,7 +2095,20 @@ const layer = Layer.effect(
           ? current
           : modelSuggestions(s.catalog[providerID], modelID, runtimeFlags.enableExperimentalModels)
         const empty = Object.keys(provider.models).length === 0 // kilocode_change
-        return yield* new ModelNotFoundError({ providerID, modelID, suggestions, modelsEmpty: empty }) // kilocode_change
+        // kilocode_change start
+        return yield* new ModelNotFoundError({
+          providerID,
+          modelID,
+          suggestions: qualifyKiloSuggestion(
+            providerID,
+            modelID,
+            s.providers["kilo"],
+            suggestions,
+            runtimeFlags.enableExperimentalModels,
+          ),
+          modelsEmpty: empty,
+        })
+        // kilocode_change end
       }
       return info
     })
