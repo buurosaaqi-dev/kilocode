@@ -2076,7 +2076,7 @@ const layer = Layer.effect(
           suggestions: qualifyKiloSuggestion(
             providerID,
             modelID,
-            s.providers["kilo"],
+            s.providers[ProviderV2.ID.make("kilo")],
             suggestions,
             runtimeFlags.enableExperimentalModels,
           ),
@@ -2100,7 +2100,7 @@ const layer = Layer.effect(
           suggestions: qualifyKiloSuggestion(
             providerID,
             modelID,
-            s.providers["kilo"],
+            s.providers[ProviderV2.ID.make("kilo")],
             suggestions,
             runtimeFlags.enableExperimentalModels,
           ),
